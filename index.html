@@ -52,15 +52,38 @@ details.prazdne{margin-top:10px;font-size:12px}details.prazdne summary{cursor:po
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block}.pday{page-break-inside:avoid;border-top:1px solid #999;padding:6px 0}dl{grid-template-columns:200px 1fr}mark{background:none}}
 .pril{margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:6px}.pril img{max-width:220px;max-height:160px;margin:4px 6px 0 0;border:1px solid var(--line)}
+[hidden]{display:none!important}
 :root{--t-zaz:#4f8a7b}
 .cal .d.zaz{background:var(--t-zaz)}
+.tabs{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+.tab-btn{padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+.tab-btn.act{background:var(--acc);color:#fff;border-color:var(--acc)}
+.stazeni-wrap{max-width:1200px;margin:0 auto;padding:16px}
+.dl-hero{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:8px;padding:16px;margin-bottom:16px}
+.dl-hero h2{margin:0 0 6px;font-size:17px}
+.dl-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.dl-btn{display:inline-block;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:600;background:var(--acc);color:#fff;border:1px solid var(--acc)}
+.dl-btn.sec{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.dl-sec{margin-bottom:16px}
+.dok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin-top:8px}
+.dok-item{display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.dok-item b{display:block;font-size:13.5px;margin-bottom:3px}
+.dok-meta{font-size:11.5px;color:var(--mut);margin:4px 0 8px}
+.dok-act{display:flex;gap:8px;flex-wrap:wrap}
+.dok-act a{padding:4px 10px;border:1px solid var(--line);border-radius:5px;text-decoration:none;font-size:12px;font-weight:600;color:var(--ink);background:var(--bg)}
+.dok-act a.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.dl-note{font-size:12.5px;color:var(--mut);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.dl-det{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.dl-det>summary{cursor:pointer;font-weight:600;color:var(--acc);padding:2px 0}
+.dl-meta{font-size:12px;color:var(--mut);margin:4px 0 10px}
 </style>
 </head>
 <body>
 <header>
   <h1 id="stavba">Stavební deník</h1>
   <div class="mut" id="ident"></div>
-  <div style="margin-top:6px"><span class="int">Sestaveno dodatečně z doložených podkladů – dny bez dokladu nejsou vyplněny</span> <span class="mut" id="gen"></span></div>
+  <div style="margin-top:6px"><span class="int">AZIM TRADE CZ s.r.o. · Objednávka č. SPMPROC-18862 · Průběžný výpis k 1. 12. 2026</span> <span class="mut" id="gen"></span></div>
+<nav class="tabs" role="tablist"><button class="tab-btn act" id="tab-denik" type="button" role="tab" aria-selected="true">Stavební deník</button><button class="tab-btn" id="tab-stazeni" type="button" role="tab" aria-selected="false">Ke stažení (<span id="dlCount">0</span>)</button></nav>
 </header>
 <main>
 <aside>
@@ -109,6 +132,7 @@ details.prazdne{margin-top:10px;font-size:12px}details.prazdne summary{cursor:po
   <details class="card"><summary><h2>Časová osa <span class="mut" id="osaRozsah">(od nejnovějšího)</span></h2></summary><div class="list" id="list"></div></details>
 </section>
 </main>
+<section id="view-stazeni" class="stazeni-wrap" hidden><div id="dlBody"></div></section>
 <div id="print"></div>
 <script src="data.js"></script>
 
@@ -140,7 +164,9 @@ function presetRange(p) {
 }
 function presetOf(od, d) { return ["30", "tyden", "mtyden", "mesic", "mmesic", "vse"].find(p => { const r = presetRange(p); return r[0] === od && r[1] === d; }) || "vlastni"; }
 // stav období a teplotního filtru v URL hash: #od=2026-07-01&do=2026-07-31&t=1
+let activeTab = "denik";
 function toHash() {
+  if (activeTab === "stazeni") return;
   const h = `od=${$("od").value}&do=${$("do").value}` + ($("f-tep").checked ? "&t=1" : "");
   if (location.hash.slice(1) !== h) history.replaceState(null, "", "#" + h);
 }
@@ -404,7 +430,7 @@ const enc = s => new TextEncoder().encode(s).buffer;
       html += `<p>public_manifest.sha256 na webu: ${fh === mh ? '<span class="ok">✓ shodný se stránkou</span>' : '<span class="bad">✗ liší se od stránky</span>'}</p>`;
     } catch (e) { html += '<p class="mut">public_manifest.sha256 nelze načíst.</p>'; }
   }
-  html += '<p class="mut">Deník je odvozený pohled z doložených podkladů zakázky, zdrojové podklady vynechány.</p>';
+  html += '<p class="mut">Průběžný výpis stavebního deníku AZIM TRADE CZ s.r.o. (ke stažení vč. předávací a prováděcí dokumentace v balících 01–05).</p>';
   $("integ").innerHTML = html;
 })();
 $("soubory").onchange = async e => {
@@ -420,6 +446,66 @@ $("soubory").onchange = async e => {
 sel = [...R].reverse().find(r => r.datum <= D.obdobi[1])?.datum || null;  // výchozí: nejnovější den
 // sdílený odkaz s obdobím: „od“ a filtr z adresy, konec vždy dnešek – starý odkaz nesmí skrýt nové zápisy
 if (location.hash.length > 1) { fromHash(); $("do").value = D.obdobi[1]; }
+const fmtB = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.round(b / 1024) + " kB";
+function renderStazeni() {
+  const ks = D.ke_stazeni || {};
+  const bundles = ks.bundles || [];
+  const files = ks.files || {};
+  const keys = Object.keys(files).sort();
+  $("dlCount").textContent = bundles.length ? `${bundles.length} balíků` : String(keys.length);
+  if (!bundles.length && !keys.length) { $("dlBody").innerHTML = '<div class="card"><p class="mut">Dokumentace ke stažení není v datech k dispozici.</p></div>'; return; }
+  const seznam = ks.seznam_pdf;
+  const seznamBtn = seznam ? `<a class="dl-btn sec" href="${esc(seznam.download_url)}" target="_blank" rel="noopener">Průvodní seznam dokumentace (PDF)</a>` : "";
+  let html = `<div class="dl-hero"><h2>Dokumentace stavby BD Zavadilova 22 (AZIM TRADE CZ s.r.o.)</h2>`
+    + `<p class="mut">Objednávka č. SPMPROC-18862 (projekt 299) · Aktualizováno k 1. 12. 2026 · ${bundles.length} tematických balíků (${keys.length} dokumentů PDF) na Google Drive</p>`
+    + `<div class="dl-actions">`
+    + `<a class="dl-btn" href="${esc(ks.zip_download_url || ks.folder_url || "#")}" target="_blank" rel="noopener">Stáhnout kompletní dokumentaci (ZIP, všech ${bundles.length} balíků · ${fmtB(ks.zip_bytes || 0)})</a>`
+    + seznamBtn
+    + `<a class="dl-btn sec" href="${esc(ks.folder_url || "#")}" target="_blank" rel="noopener">Otevřít kořenovou složku (Google Drive)</a>`
+    + `</div></div>`;
+  for (const b of bundles) {
+    const m = b.merged_pdf || {};
+    const z = b.zip || {};
+    const items = b.items || [];
+    const note = b.id === "03" ? '<p class="dl-note">Poznámka: Nopová fólie DEKDREN N8 je výrobek (předmět) dle nařízení REACH bez povinnosti bezpečnostního listu (doložen TL a PoV č. 0063CPR/8231).</p>'
+      : b.id === "04" ? '<p class="dl-note">Poznámka: Tepelná izolace XPS, armovací tkanina Vertex R117 a geotextilie jsou inertní stavební výrobky bez povinnosti bezpečnostního listu REACH (doloženy TL a PoV/DoP).</p>' : "";
+    html += `<div class="card dl-sec">`
+      + `<h2>${esc(b.title)}</h2>`
+      + `<p class="mut" style="margin:0 0 6px">${esc(b.desc || "")}</p>`
+      + `<div class="dl-meta">${items.length} dokumentů · sloučené PDF: ${m.pages || "?"} str. (${fmtB(m.bytes || 0)}) · ZIP balíku: ${fmtB(z.bytes || 0)} · složka <code>${esc(b.folder_name || "")}</code></div>`
+      + `<div class="dl-actions">`
+      + `<a class="dl-btn" href="${esc(m.download_url || "#")}" target="_blank" rel="noopener">Stáhnout balík (sloučené PDF, ${m.pages || "?"} str.)</a>`
+      + `<a class="dl-btn sec" href="${esc(m.view_url || "#")}" target="_blank" rel="noopener">Náhled sloučeného PDF</a>`
+      + `<a class="dl-btn sec" href="${esc(z.download_url || "#")}" target="_blank" rel="noopener">Stáhnout balík (ZIP, ${fmtB(z.bytes || 0)})</a>`
+      + `<a class="dl-btn sec" href="${esc(b.folder_url || "#")}" target="_blank" rel="noopener">Otevřít podsložku (Drive)</a>`
+      + `</div>`
+      + `<details class="dl-det"><summary>Jednotlivé dokumenty v balíku (${items.length})</summary><div class="dok-grid">`
+      + items.map(f => `<div class="dok-item"><div><b>${esc(f.title || f.filename)}</b><div class="mut">${esc(f.desc || "")}</div><div class="dok-meta">${f.pages ? f.pages + " str. · " : ""}${fmtB(f.bytes || 0)} · <code>${esc(f.filename)}</code></div></div><div class="dok-act"><a href="${esc(f.view_url)}" target="_blank" rel="noopener">Náhled</a><a class="pri" href="${esc(f.download_url)}" target="_blank" rel="noopener">Stáhnout PDF</a></div></div>`).join("")
+      + `</div></details>${note}</div>`;
+  }
+  $("dlBody").innerHTML = html;
+}
+function setTab(tab, pushHash = true) {
+  activeTab = tab === "stazeni" ? "stazeni" : "denik";
+  document.querySelector("main").hidden = (activeTab !== "denik");
+  $("view-stazeni").hidden = (activeTab !== "stazeni");
+  $("tab-denik").classList.toggle("act", activeTab === "denik");
+  $("tab-stazeni").classList.toggle("act", activeTab === "stazeni");
+  $("tab-denik").setAttribute("aria-selected", String(activeTab === "denik"));
+  $("tab-stazeni").setAttribute("aria-selected", String(activeTab === "stazeni"));
+  if (pushHash) {
+    if (activeTab === "stazeni") history.replaceState(null, "", "#ke-stazeni");
+    else toHash();
+  }
+}
+$("tab-denik").onclick = () => setTab("denik", true);
+$("tab-stazeni").onclick = () => setTab("stazeni", true);
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#ke-stazeni") setTab("stazeni", false);
+  else { if (location.hash.length > 1) fromHash(); setTab("denik", false); render(); }
+});
+renderStazeni();
+if (location.hash === "#ke-stazeni") setTab("stazeni", false);
 galerie(false);
 render();
 </script>
